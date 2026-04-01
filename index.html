@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Arduino UNO Car | Command Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0a0a0a">
+</head>
+<body>
+<div class="app-container">
+    <!-- Header (unchanged) -->
+    <div class="top-nav">
+        <div class="brand">
+            <h1>⚡ ARDUINO UNO · CAR COMMAND</h1>
+            <div class="chip">PROFESSIONAL TELEMETRY SUITE</div>
+        </div>
+        <div class="status-card">
+            <div class="led-pulse"></div>
+            <span id="connLabel" style="font-weight:500;">● STANDBY MODE</span>
+            <span style="font-size:0.7rem;" id="baudStatus">—</span>
+        </div>
+    </div>
+
+    <!-- TOP CONTROL SECTION (steering + movement + fullscreen button) -->
+    <div class="top-control-panel">
+        <div class="controls-two-sides">
+            <!-- LEFT SIDE: LEFT / RIGHT steering horizontally -->
+            <div class="steering-side">
+                <div class="steering-buttons">
+                    <button class="ctrl-pro ctrl-steer" id="proLeft">
+                        <span class="ctrl-icon">◀</span>
+                        <span class="ctrl-label">LEFT</span>
+                    </button>
+                    <button class="ctrl-pro ctrl-steer" id="proRight">
+                        <span class="ctrl-icon">▶</span>
+                        <span class="ctrl-label">RIGHT</span>
+                    </button>
+                </div>
+            </div>
+            <!-- RIGHT SIDE: vertical stack STOP (top), FORWARD (middle), BACKWARD (bottom) -->
+            <div class="movement-side">
+                <div class="vertical-stack">
+                    <button class="ctrl-pro stop-pro ctrl-vertical" id="proStop">
+                        <span class="ctrl-icon">⏹️</span>
+                        <span class="ctrl-label">STOP</span>
+                    </button>
+                    <div class="forwardnbackward">
+                        <button class="ctrl-pro ctrl-vertical" id="proForward">
+                            <span class="ctrl-icon">▲</span>
+                            <span class="ctrl-label">FORWARD</span>
+                        </button>
+                        <br>
+                        <br>
+                        <button class="ctrl-pro ctrl-vertical" id="proBack">
+                            <span class="ctrl-icon">▼</span>
+                            <span class="ctrl-label">BACKWARD</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Fullscreen mode toggle button -->
+        <div style="display: flex; justify-content: center; margin-top: 1.8rem;">
+            <button class="fullscreen-toggle-btn" id="fullscreenModeBtn">Fullscreen</button>
+        </div>
+    </div>
+
+    <!-- VERTICAL DASHBOARD (all other sections stacked) -->
+    <div class="vertical-dashboard" id="verticalDashboard">
+        <!-- Additional commands + serial console -->
+        <div class="card">
+            <div class="connector-bar">
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <select id="baudProSelect">
+                        <option value="9600">9600 baud</option>
+                        <option value="115200" selected>115200 baud</option>
+                        <option value="57600">57600 baud</option>
+                    </select>
+                    <button class="serial-btn" id="connectProBtn">🔗 CONNECT / DISCONNECT</button>
+                </div>
+                <div class="warning-text" id="webSerialWarning">⚠️ WebSerial (Chrome/Edge required)</div>
+            </div>
+            <div class="serial-area" id="proLogConsole">
+                <div class="log-entry">▶ ARDUINO UNO CAR v2.0 | Ready for serial bridge</div>
+                <div class="log-entry">◆ Use physical USB connection + WebSerial API</div>
+                <div class="log-entry">◆ Send commands: F, B, L, R, S, LIGHT, HORN, PARK, TURBO</div>
+            </div>
+        </div>
+
+        <!-- TELEMETRY & VEHICLE HEALTH -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📊 REAL-TIME SENSORS</h2>
+                <span class="badge-icon">📡</span>
+            </div>
+            <div class="gauge-item">
+                <div class="gauge-label">🔋 BATTERY VOLTAGE (Li-Ion)</div>
+                <div class="gauge-value" id="teleVoltage">— <span style="font-size:1rem;">V</span></div>
+                <div class="progress-bar-bg"><div class="progress-fill" id="voltFill" style="width:0%; background: linear-gradient(90deg,#22C55E,#FACC15);"></div></div>
+            </div>
+            <div class="gauge-item">
+                <div class="gauge-label">⚙️ MOTOR PWM / THROTTLE</div>
+                <div class="gauge-value" id="teleSpeed">0<span style="font-size:1rem;">%</span></div>
+                <div class="progress-bar-bg"><div class="progress-fill" id="pwmFill" style="width:0%"></div></div>
+            </div>
+            <div class="stats-mini">
+                <div class="gauge-item" style="margin:0; padding:0.8rem;">
+                    <div class="gauge-label">LAST CMD</div>
+                    <div class="gauge-value" style="font-size:1.2rem;" id="lastCommandDisplay">—</div>
+                </div>
+                <div class="gauge-item" style="margin:0; padding:0.8rem;">
+                    <div class="gauge-label">EST. RUNTIME</div>
+                    <div class="gauge-value" style="font-size:1.2rem;" id="runtimeEstimate">—</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAGNOSTICS + SYSTEM INFO -->
+        <div class="card">
+            <div class="card-header">
+                <h2>🛠️ SYSTEM DIAGNOSTICS</h2>
+                <span class="badge-icon">📈</span>
+            </div>
+            <div class="gauge-item">
+                <div class="gauge-label">📟 SERIAL BUFFER HEALTH</div>
+                <div class="gauge-value" id="serialHealth">STABLE</div>
+                <div style="font-size:0.7rem; color:#8BA3C0;">packets received: <span id="packetCounter">0</span></div>
+            </div>
+            <div class="gauge-item">
+                <div class="gauge-label">🎛️ CONTROL INTERFACE</div>
+                <div class="gauge-value" id="controlMode">WebSerial + HW</div>
+                <div style="font-size:0.7rem;">Full duplex enabled</div>
+            </div>
+            <div class="gauge-item">
+                <div class="gauge-label">🚦 ARDUINO STATUS</div>
+                <div class="gauge-value" id="arduinoHealth">● Awaiting handshake</div>
+                <div style="font-size:0.7rem;">last heartbeat: <span id="lastHeartbeat">—</span></div>
+            </div>
+            <button class="action-btn" id="requestStatusBtn" style="width:100%; margin-top:6px;">⟳ REQUEST SENSOR DUMP</button>
+        </div>
+    </div>
+    <footer>PROFESSIONAL ARDUINO UNO CAR DASHBOARD | Full WebSerial integration | Supports custom commands & sensor parsing (DIST:,BAT:,SPD:)</footer>
+</div>
+
+<script src="script.js"></script>
+<script>
+ if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js')
+    .then(() => console.log('Service Worker Registered'));
+}
+</script>
+</body>
+</html>
